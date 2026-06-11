@@ -100,7 +100,7 @@ def _auto_detect_llm(root_dir):
     ckpt_dir = os.path.join(root_dir, "ckpt")
     candidates = [
         ("llama3-8B-instruct",  "Llama-3.1-8B-Instruct"),
-        ("qwen2.5-7B-instruct", "Qwen2.5-7B-Instruct"),
+        ("qwen3-4b", "qwen3-4b"),
         ("llama2-7B-chat",      "Llama-2-7b-chat-hf"),
     ]
     for key, folder in candidates:
@@ -127,7 +127,7 @@ def build_config_dict(args, root_dir: str, generator: str) -> dict:
     model2path = dict(local.get("model2path") or {})
     llm_folders = {
         "llama3-8B-instruct":  "Llama-3.1-8B-Instruct",
-        "qwen2.5-7B-instruct": "Qwen2.5-7B-Instruct",
+        "qwen3-4b": "qwen3-4b",
         "llama2-7B-chat":      "Llama-2-7b-chat-hf",
     }
     defaults = {

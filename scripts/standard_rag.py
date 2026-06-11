@@ -14,7 +14,7 @@ if __name__ == '__main__':
     args.add_argument('--data_name', type=str, default='nq',
                       choices=['nq', 'triviaqa', 'webqa', 'hotpotqa', '2wikimultihopqa', 'asqa', 'fever', 'truthful_qa'])
     args.add_argument('--generator', type=str, default='llama3-8B-instruct',
-                      choices=['llama3-8B-instruct', 'qwen2.5-7b-instruct'])
+                      choices=['llama3-8B-instruct', 'qwen3-4b'])
     args.add_argument('--gpu_id', type=int, default=2)
     args.add_argument('--mode', type=str, default='test')
     args.add_argument('--retriever', type=str, default='e5')
@@ -26,7 +26,7 @@ if __name__ == '__main__':
     model2path = {
         'e5': f'{root_dir}/ckpt/e5-base-v2',
         'llama3-8B-instruct': f'{root_dir}/ckpt/Llama-3.1-8B-Instruct',
-        'qwen2.5-7b-instruct': f'{root_dir}/ckpt/Qwen2.5-7B-Instruct',
+        'qwen3-4b': f'{root_dir}/ckpt/qwen3-4b',
         'bert': f'{root_dir}/ckpt/bert-base-uncased',
     }
 

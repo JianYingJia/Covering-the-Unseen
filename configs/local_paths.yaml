@@ -5,7 +5,7 @@ root_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM"
 
 model2path:
   e5: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\ckpt\e5-base-v2"
-  qwen2.5-7B-instruct: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\ckpt\Qwen2.5-7B-Instruct"
+  qwen3-4b: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\ckpt\qwen3-4b"
 
 data_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\data\csm\base"
 save_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\outputs"

@@ -11,7 +11,7 @@ contents 即已切好的 chunk 文本，可直接用于检索和 GeoUtility 打�
   1. 数据集       — FlashRAG_datasets（NQ、TriviaQA 等）
   2. 检索模型     — intfloat/e5-base-v2
   3. 生成模型     — meta-llama/Llama-3.1-8B-Instruct（需 HF token）
-                   或 Qwen/Qwen2.5-7B-Instruct（无需 token，自动备选）
+                   或 Qwen/qwen3-4b（无需 token，自动备选）
   4. Wiki 语料库  — wiki18_100w.jsonl（预分块，~5GB，可跳过）
   5. FAISS 索引   — e5_flat_inner.index（预构建索引，可跳过后本地构建）
   6. CSM 检查点   — 需从 Google Drive 手动下载（脚本提示链接）
@@ -252,7 +252,7 @@ def download_retriever(root_dir, token=None):
 
 LLM_OPTIONS = {
     "llama3":  ("meta-llama/Llama-3.1-8B-Instruct", "Llama-3.1-8B-Instruct",  True),
-    "qwen2.5": ("Qwen/Qwen2.5-7B-Instruct",          "Qwen2.5-7B-Instruct",   False),
+    "qwen2.5": ("Qwen/qwen3-4b",          "qwen3-4b",   False),
 }
 
 
@@ -282,7 +282,7 @@ def download_llm(root_dir, llm_choice="auto", token=None):
         print(f"  [WARN] {hf_repo} 需要 HuggingFace token 及访问权限。")
         print(f"         申请地址: https://huggingface.co/{hf_repo}")
         print(f"         申请通过后使用: --hf_token hf_xxxx")
-        print(f"  -> 自动切换为 Qwen2.5-7B-Instruct（无需 token）")
+        print(f"  -> 自动切换为 qwen3-4b（无需 token）")
         hf_repo, folder_name, _ = LLM_OPTIONS["qwen2.5"]
         local_dir = os.path.join(root_dir, "ckpt", folder_name)
         if os.path.exists(os.path.join(local_dir, "config.json")):
@@ -444,14 +444,14 @@ def write_local_config(root_dir, llm_folder=None):
     # 自动扫描已下载的 LLM
     if llm_folder is None:
         ckpt_dir = os.path.join(root_dir, "ckpt")
-        for name in ["Llama-3.1-8B-Instruct", "Qwen2.5-7B-Instruct", "Llama-2-7b-chat-hf"]:
+        for name in ["Llama-3.1-8B-Instruct", "qwen3-4b", "Llama-2-7b-chat-hf"]:
             if os.path.exists(os.path.join(ckpt_dir, name, "config.json")):
                 llm_folder = name
                 break
 
     llm_key_map = {
         "Llama-3.1-8B-Instruct": "llama3-8B-instruct",
-        "Qwen2.5-7B-Instruct":   "qwen2.5-7B-instruct",
+        "qwen3-4b":   "qwen3-4b",
         "Llama-2-7b-chat-hf":    "llama2-7B-chat",
     }
     llm_key = llm_key_map.get(llm_folder, "llama3-8B-instruct") if llm_folder else None

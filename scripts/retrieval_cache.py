@@ -20,7 +20,7 @@ if __name__ == '__main__':
     model2path = {
         'e5': f'{root_dir}/ckpt/e5-base-v2',
         'llama3-8B-instruct': f'{root_dir}/ckpt/Llama-3.1-8B-Instruct',
-        'qwen2.5-7b-instruct': f'{root_dir}/ckpt/Qwen2.5-7B-Instruct',
+        'qwen3-4b': f'{root_dir}/ckpt/qwen3-4b',
         'bert': f'{root_dir}/ckpt/bert-base-uncased',
     }
 
