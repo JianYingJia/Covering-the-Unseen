@@ -44,6 +44,15 @@ geo_utility_ot_reg: 0.01
 # Sinkhorn 最大迭代次数
 geo_utility_ot_iter: 100
 
+# ── GeoRAG 信息需求代理 P_Q（论文 Sec. IV-C，方案 A 默认开启）──
+# demand_proxy=True 时严格按论文计算 ΔW_ε = W_ε(P_Q, E_S)，
+# P_Q = r^α · L^β（含反向验证质量加权）；False 时回退旧的 sub_query↔S 传输。
+geo_demand_proxy: true
+geo_alpha: 1.0             # 检索 prior 指数 α（论文默认 1）
+geo_beta: 1.0             # 子查询似然指数 β（论文默认 1）
+geo_tau_rv: 0.05          # 反向验证质量硬过滤阈值 τ_RV（论文默认 0.05）
+geo_rv_topk: 20           # 反向验证检索深度（论文默认 20）
+
 # 边际效用阈值（低于此值时停止贪心选择；0.0 表示只用 refiner_topk 控制）
 geo_utility_selection_threshold: 0.0
 

@@ -23,3 +23,7 @@ venv/
 outputs/
 results/
 wandb/
+
+
+
+paperLatex/

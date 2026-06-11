@@ -17,17 +17,32 @@ v3 变化：
 """
 
 from geo_utility.optimal_transport import compute_delta_wasserstein, sinkhorn_wasserstein
+from geo_utility._sinkhorn_core import compute_delta_w_coverage
 from geo_utility.geo_scorer import GeoUtilityScorer
+from geo_utility.demand_proxy import (
+    reverse_validation_weights,
+    build_demand_proxy,
+    subquery_likelihood,
+)
 from geo_utility.query_decomposer import (
     generate_diverse_subqueries_twostage,
     decompose_query_retrieval,
     SubQueryEmbeddingCache,
 )
 
+# 论文命名别名：代码包名 geo_utility 对应论文中的 GeoRAG。
+# GeoRAGScorer 与 GeoUtilityScorer 为同一实现。
+GeoRAGScorer = GeoUtilityScorer
+
 __all__ = [
     "GeoUtilityScorer",
+    "GeoRAGScorer",
     "compute_delta_wasserstein",
+    "compute_delta_w_coverage",
     "sinkhorn_wasserstein",
+    "reverse_validation_weights",
+    "build_demand_proxy",
+    "subquery_likelihood",
     "generate_diverse_subqueries_twostage",
     "decompose_query_retrieval",
     "SubQueryEmbeddingCache",

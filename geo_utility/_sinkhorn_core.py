@@ -133,6 +133,69 @@ def _relevance_weights(embs, query_emb):
     return (cos + 1.0) / 2.0              # in [0, 1], always > 0 for non-anti-parallel
 
 
+def compute_delta_w_coverage(
+    chunk_emb,
+    S_embs,
+    demand_embs,
+    demand_weights,
+    ot_reg=0.01,
+    numIterMax=100,
+):
+    """
+    论文忠实版 ΔW_ε（Sec. IV-D, Algorithm 1）：
+
+        ΔW_ε(c_i | S) = W_ε(P_Q, E_S) - W_ε(P_Q, E_{S∪{c_i}})
+
+    其中 P_Q 是定义在候选池 C 上的信息需求分布（demand_embs 为 C 的 embedding，
+    demand_weights 为权重 w_i），E_S 是已选集合上的均匀覆盖测度（uniform）。
+
+    与 `compute_delta_w` 的区别：后者把 sub_query_embs 当作源、S 当作（按 cos 加权的）
+    目标；本函数严格按论文把 **需求分布 P_Q** 当作源、**E_S 均匀测度** 当作目标，
+    因而覆盖锚定在 P_Q 而非单点 query 上。
+
+    Parameters
+    ----------
+    chunk_emb      : (d,)     候选 chunk
+    S_embs         : (k, d)   已选集合（k=0 时 cold-start）
+    demand_embs    : (K, d)   候选池 C 的 embedding（P_Q 支撑点）
+    demand_weights : (K,)     P_Q 权重（sum=1）
+    ot_reg         : float    Sinkhorn 熵正则系数 ε
+    numIterMax     : int      Sinkhorn 迭代次数
+
+    Returns
+    -------
+    float  ΔW_ε，正值表示加入 c_i 减少了未覆盖需求（有益）
+    """
+    chunk_emb = np.asarray(chunk_emb, dtype=np.float32).reshape(1, -1)
+    d = chunk_emb.shape[-1]
+
+    if S_embs is None or len(S_embs) == 0:
+        S_embs = np.empty((0, d), dtype=np.float32)
+    else:
+        S_embs = np.asarray(S_embs, dtype=np.float32)
+
+    P = np.asarray(demand_embs, dtype=np.float32)            # (K, d) 源支撑点
+    a = np.asarray(demand_weights, dtype=np.float64).reshape(-1)
+    a = np.clip(a, 0.0, None)
+    a_sum = a.sum()
+    a = a / a_sum if a_sum > 1e-12 else np.ones(len(P)) / max(len(P), 1)
+
+    M_before = cosine_cost_matrix(P, S_embs) if len(S_embs) > 0 else None
+
+    if len(S_embs) == 0:
+        w_before = 1e6                                       # cold-start 占位
+    else:
+        b = np.ones(len(S_embs), dtype=np.float64) / len(S_embs)   # E_S 均匀
+        w_before, _ = _run_sinkhorn(a, b, M_before, reg=ot_reg, numIterMax=numIterMax)
+
+    S_new = chunk_emb if len(S_embs) == 0 else np.vstack([S_embs, chunk_emb])
+    b_new = np.ones(len(S_new), dtype=np.float64) / len(S_new)     # E_{S∪c} 均匀
+    M_after = cosine_cost_matrix(P, S_new)
+    w_after, _ = _run_sinkhorn(a, b_new, M_after, reg=ot_reg, numIterMax=numIterMax)
+
+    return float(w_before - w_after)
+
+
 def compute_delta_w(
     chunk_emb,
     S_embs,

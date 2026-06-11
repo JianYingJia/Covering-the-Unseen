@@ -30,7 +30,14 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 
-from geo_utility._sinkhorn_core import compute_delta_w as compute_delta_wasserstein
+from geo_utility._sinkhorn_core import (
+    compute_delta_w as compute_delta_wasserstein,
+    compute_delta_w_coverage,
+)
+from geo_utility.demand_proxy import (
+    reverse_validation_weights,
+    build_demand_proxy,
+)
 from geo_utility.query_decomposer import (
     generate_diverse_subqueries_twostage,
     decompose_query_retrieval,
@@ -118,6 +125,12 @@ class GeoUtilityScorer:
         ot_iter: int = 100,
         selection_threshold: float = 0.0,
         subquery_cache_dir: str = "cache/subqueries/",
+        # ── GeoRAG 信息需求代理 P_Q（论文忠实路径，方案 A 默认开启）──
+        demand_proxy: bool = True,
+        alpha: float = 1.0,
+        beta: float = 1.0,
+        tau_rv: float = 0.05,
+        rv_topk: int = 20,
         # ── 兼容旧参数（v1 → v3 迁移用，自动忽略）──
         use_id: bool = False,
         use_cka: bool = False,
@@ -137,6 +150,12 @@ class GeoUtilityScorer:
         self.ot_iter = ot_iter
         self.selection_threshold = selection_threshold
         self.subquery_cache_dir = subquery_cache_dir
+        # GeoRAG 信息需求代理超参
+        self.demand_proxy = demand_proxy
+        self.alpha = alpha
+        self.beta = beta
+        self.tau_rv = tau_rv
+        self.rv_topk = rv_topk
 
         # 旧参数提示
         if use_id:
@@ -224,6 +243,47 @@ class GeoUtilityScorer:
             raise ValueError(f"Unknown ot_mode: {self.ot_mode}")
 
     # ─────────────────────────────────────────────────────────────────────────
+    # 信息需求代理 P_Q（论文 Sec. IV-C，方案 A 使用）
+    # ─────────────────────────────────────────────────────────────────────────
+
+    def _build_demand_proxy(
+        self,
+        cand_embs: np.ndarray,
+        query_emb: np.ndarray,
+        sub_query_embs: np.ndarray,
+        retrieval_scores: Optional[np.ndarray] = None,
+    ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray]]:
+        """
+        构造 P_Q = r^α · L^β（含反向验证质量加权）。
+
+        Returns
+        -------
+        (demand_embs, demand_weights)：方案 A 且 demand_proxy 开启时为
+        (cand_embs, P_Q)；否则 (None, None) 以触发旧的 sub_query↔S 路径。
+        """
+        if self.plan != "A" or not self.demand_proxy:
+            return None, None
+        if sub_query_embs is None or len(sub_query_embs) == 0:
+            return None, None
+
+        # 反向验证质量加权 q̃_j
+        sq_weights, _ = reverse_validation_weights(
+            sub_query_embs, cand_embs,
+            rv_topk=self.rv_topk, tau_rv=self.tau_rv,
+        )
+        # P_Q = r^α · L^β
+        p_q = build_demand_proxy(
+            cand_embs=cand_embs,
+            query_emb=query_emb,
+            subquery_embs=sub_query_embs,
+            subquery_weights=sq_weights,
+            retrieval_scores=retrieval_scores,
+            alpha=self.alpha,
+            beta=self.beta,
+        )
+        return cand_embs, p_q
+
+    # ─────────────────────────────────────────────────────────────────────────
     # 方案 A：完整几何方法（核心）
     # ─────────────────────────────────────────────────────────────────────────
 
@@ -236,13 +296,19 @@ class GeoUtilityScorer:
         cos_mat_cand: np.ndarray,
         sub_query_embs: np.ndarray,
         remaining_indices: List[int],
+        demand_embs: Optional[np.ndarray] = None,
+        demand_weights: Optional[np.ndarray] = None,
     ) -> np.ndarray:
         """
         方案 A：计算候选集的 MU 分数。
 
         第一步（S 为空）：直接返回 cos(c_i, Q)
-        后续步骤：MU_i = (1 - max_{s∈S} cos(c_i, s)) × ΔW(c_i | S, Q)
+        后续步骤：MU_i = (1 - max_{s∈S} cos(c_i, s)) × ΔW_ε(c_i | S)
                   然后每轮归一化：MU_norm = MU / max(MU)
+
+        当 demand_proxy 开启且提供 (demand_embs, demand_weights=P_Q) 时，ΔW_ε
+        严格按论文以 W_ε(P_Q, E_S) 计算（需求锚定）；否则回退到旧的
+        sub_query_embs ↔ S 传输。
 
         Parameters
         ----------
@@ -278,15 +344,27 @@ class GeoUtilityScorer:
             max_cos_to_S = float(np.max(S_norm @ c_norm))
             non_red = max(0.0, 1.0 - max_cos_to_S)
 
-            # ── ΔW ──
-            delta_w = compute_delta_wasserstein(
-                chunk_emb=cand_embs[i],
-                S_embs=S_embs,
-                sub_query_embs=sub_query_embs,
-                query_emb=query_emb,
-                ot_reg=self.ot_reg,
-                numIterMax=self.ot_iter,
-            )
+            # ── ΔW（reassignment gate × reclaimed demand mass）──
+            if self.demand_proxy and demand_embs is not None and demand_weights is not None:
+                # 论文忠实路径：W_ε(P_Q, E_S)
+                delta_w = compute_delta_w_coverage(
+                    chunk_emb=cand_embs[i],
+                    S_embs=S_embs,
+                    demand_embs=demand_embs,
+                    demand_weights=demand_weights,
+                    ot_reg=self.ot_reg,
+                    numIterMax=self.ot_iter,
+                )
+            else:
+                # 旧路径：sub_query_embs ↔ S 传输（向后兼容）
+                delta_w = compute_delta_wasserstein(
+                    chunk_emb=cand_embs[i],
+                    S_embs=S_embs,
+                    sub_query_embs=sub_query_embs,
+                    query_emb=query_emb,
+                    ot_reg=self.ot_reg,
+                    numIterMax=self.ot_iter,
+                )
 
             mus[idx_local] = non_red * delta_w
 
@@ -357,6 +435,7 @@ class GeoUtilityScorer:
         query_emb: np.ndarray,
         k: Optional[int] = None,
         threshold: float = 0.0,
+        retrieval_scores: Optional[np.ndarray] = None,
     ) -> List[str]:
         """
         使用预计算 embeddings 的贪心选择版本（Pipeline 中推荐使用）。
@@ -370,6 +449,8 @@ class GeoUtilityScorer:
         query_emb        : (d,)
         k                : int | None
         threshold        : float
+        retrieval_scores : (N,) | None  候选检索分数，用于 P_Q 的 r_i；
+                           None 时退化为 cos(c_i, Q) 的 softmax
 
         Returns
         -------
@@ -394,6 +475,11 @@ class GeoUtilityScorer:
             query, query_emb, all_chunk_embs
         )
 
+        # ── 信息需求代理 P_Q（论文忠实路径，方案 A）──
+        demand_embs, demand_weights = self._build_demand_proxy(
+            cand_embs, query_emb, sub_query_embs, retrieval_scores
+        )
+
         remaining_indices = list(range(N))
         selected_indices: List[int] = []
         S_embs = np.empty((0, query_emb.shape[-1]), dtype=np.float32)
@@ -406,7 +492,8 @@ class GeoUtilityScorer:
             if self.plan == "A":
                 mus = self._compute_mu_plan_a(
                     cand_embs, S_embs, query_emb,
-                    cos_cand_q, None, sub_query_embs, remaining_indices
+                    cos_cand_q, None, sub_query_embs, remaining_indices,
+                    demand_embs=demand_embs, demand_weights=demand_weights,
                 )
             else:  # Plan B
                 mus = self._compute_mu_plan_b(
@@ -434,11 +521,13 @@ class GeoUtilityScorer:
         candidate_chunks: List[str],
         k: Optional[int] = None,
         threshold: float = 0.0,
+        retrieval_scores: Optional[np.ndarray] = None,
     ) -> List[str]:
         """
         贪心选择（文本输入版）。
 
         内部自动编码，适合调试；Pipeline 中请使用 greedy_select_from_embs。
+        retrieval_scores 可选，用于构造 P_Q 的检索 prior r_i。
         """
         if not candidate_chunks:
             return []
@@ -455,6 +544,7 @@ class GeoUtilityScorer:
             query_emb=query_emb,
             k=k,
             threshold=threshold,
+            retrieval_scores=retrieval_scores,
         )
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -468,6 +558,7 @@ class GeoUtilityScorer:
         cand_embs: np.ndarray,
         all_chunk_embs: np.ndarray,
         S_embs: Optional[np.ndarray] = None,
+        retrieval_scores: Optional[np.ndarray] = None,
     ) -> List[float]:
         """
         使用预计算 embeddings 对所有候选打分（一次性，非贪心）。
@@ -480,9 +571,13 @@ class GeoUtilityScorer:
         remaining = list(range(len(cand_embs)))
 
         if self.plan == "A":
+            demand_embs, demand_weights = self._build_demand_proxy(
+                cand_embs, query_emb, sub_query_embs, retrieval_scores
+            )
             mus = self._compute_mu_plan_a(
                 cand_embs, S_embs, query_emb,
-                cos_cand_q, None, sub_query_embs, remaining
+                cos_cand_q, None, sub_query_embs, remaining,
+                demand_embs=demand_embs, demand_weights=demand_weights,
             )
         else:
             mus = self._compute_mu_plan_b(

@@ -88,6 +88,12 @@ class GeoUtilityPipeline(BasicPipeline):
         ot_iter         = config.get("geo_utility_ot_iter", 100)
         sel_threshold   = config.get("geo_utility_selection_threshold", 0.0)
         subq_cache_dir  = config.get("geo_utility_subquery_cache_dir", "cache/subqueries/")
+        # GeoRAG 信息需求代理 P_Q（论文忠实路径）
+        demand_proxy    = config.get("geo_demand_proxy", True)
+        alpha           = config.get("geo_alpha", 1.0)
+        beta            = config.get("geo_beta", 1.0)
+        tau_rv          = config.get("geo_tau_rv", 0.05)
+        rv_topk         = config.get("geo_rv_topk", 20)
 
         # ── 初始化 GeoUtilityScorer ──
         self._init_geo_scorer(
@@ -100,6 +106,11 @@ class GeoUtilityPipeline(BasicPipeline):
             ot_iter=ot_iter,
             sel_threshold=sel_threshold,
             subq_cache_dir=subq_cache_dir,
+            demand_proxy=demand_proxy,
+            alpha=alpha,
+            beta=beta,
+            tau_rv=tau_rv,
+            rv_topk=rv_topk,
         )
 
         logger.info(
@@ -119,6 +130,11 @@ class GeoUtilityPipeline(BasicPipeline):
         ot_iter: int,
         sel_threshold: float,
         subq_cache_dir: str,
+        demand_proxy: bool = True,
+        alpha: float = 1.0,
+        beta: float = 1.0,
+        tau_rv: float = 0.05,
+        rv_topk: int = 20,
     ) -> None:
         """初始化 GeoUtilityScorer，复用 retriever 的 encoder"""
         from geo_utility.geo_scorer import GeoUtilityScorer
@@ -147,6 +163,11 @@ class GeoUtilityPipeline(BasicPipeline):
             ot_iter=ot_iter,
             selection_threshold=sel_threshold,
             subquery_cache_dir=subq_cache_dir,
+            demand_proxy=demand_proxy,
+            alpha=alpha,
+            beta=beta,
+            tau_rv=tau_rv,
+            rv_topk=rv_topk,
         )
 
     # ─────────────────────────────────────────────────────────────────────────
@@ -217,12 +238,23 @@ class GeoUtilityPipeline(BasicPipeline):
                 selected_contexts.append("")
                 continue
 
+            # 检索分数（用于 P_Q 的 r_i），缺失时传 None 由 scorer 用 cos 替代
+            retrieval_scores = None
+            if all(isinstance(d, dict) and ("score" in d) for d in docs):
+                try:
+                    retrieval_scores = np.array(
+                        [float(d["score"]) for d in docs], dtype=np.float64
+                    )
+                except Exception:
+                    retrieval_scores = None
+
             try:
                 selected = self.geo_scorer.greedy_select(
                     query=query,
                     candidate_chunks=candidate_chunks,
                     k=self.top_k,
                     threshold=self.geo_scorer.selection_threshold,
+                    retrieval_scores=retrieval_scores,
                 )
             except Exception as e:
                 logger.warning(
@@ -297,3 +329,10 @@ class _GeneratorAdapter:
         except Exception as e:
             logger.warning(f"_GeneratorAdapter.generate failed: {e}")
             return [""] * len(prompts)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# 论文命名别名：GeoRAGPipeline == GeoUtilityPipeline
+# ─────────────────────────────────────────────────────────────────────────────
+
+GeoRAGPipeline = GeoUtilityPipeline
