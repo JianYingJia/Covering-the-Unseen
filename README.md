@@ -280,14 +280,3 @@ python experiments/validation/test_demand_proxy_smoke.py
 This builds a synthetic bimodal demand and checks that (i) reverse-validation weights normalize, (ii) $\mathcal{P}_Q$ spreads mass to Peak B under $\alpha{=}\beta{=}1$, (iii) $\Delta W_\varepsilon$ prefers a Peak-B chunk, and (iv) greedy selection actually covers Peak B — the mechanism behind the paper's coverage gains.
 
 ---
-
-## 7. Citation
-
-```bibtex
-@inproceedings{zhang2026georag,
-  title     = {Covering the Unseen: Information Demand Coverage Optimization
-               for Retrieval-Augmented Generation},
-  author    = {Zhang, Bingxue and Jia, Jianying and Zhu, Feida},
-  year      = {2026}
-}
-```
