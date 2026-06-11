@@ -1,0 +1,52 @@
+# ============================================================
+# 方案 C：跨编码器重排序配置（Cross-Encoder Reranking）
+# ============================================================
+# 在 my_config.yaml 基础上覆盖以下字段即可使用跨编码器方法。
+#
+# 使用示例：
+#   python scripts/run_geo_utility.py \
+#     --dataset nq --method cross_encoder \
+#     --retrieval_topk 50 --refiner_topk 5
+# ============================================================
+
+# ── Refiner 配置（复用字段）──────────────────────────────────
+refiner_name: ~
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5              # 最终选择的 chunk 数量
+trunc_idx: ~
+save_retrieval_cache: False
+
+# ── Cross-Encoder 核心配置 ────────────────────────────────────
+# 重排序模型路径或 HuggingFace Hub 名称
+# 可选项：
+#   - BAAI/bge-reranker-v2-m3          （推荐，多语言，568M）
+#   - cross-encoder/ms-marco-MiniLM-L-6-v2  （轻量英文，22M）
+#   - Qwen/Qwen3-Reranker-0.6B         （同系列生态，0.6B）
+cross_encoder_model: "BAAI/bge-reranker-v2-m3"
+
+# 批推理大小（控制显存占用；K=50 时建议 32~64）
+cross_encoder_batch_size: 32
+
+# Query + Chunk 拼接后的最大 token 长度
+cross_encoder_max_length: 512
+
+# 多样性模式：
+#   none  - 纯 CE 分数排序（默认）
+#   mmr   - MMR-CE 变体（在 CE 分数上加余弦多样性惩罚）
+cross_encoder_diversity: "none"
+
+# MMR λ 参数（仅 diversity=mmr 时生效）
+# λ=1.0 退化为纯相关性排序；λ=0.0 退化为纯多样性排序
+cross_encoder_mmr_lambda: 0.7
+
+# ── 检索候选数（推荐 50，在精度与延迟之间取平衡）────────────
+# 注意：此字段由命令行 --retrieval_topk 覆盖
+retrieval_topk: 50
+
+# ── 评估指标 ─────────────────────────────────────────────────
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

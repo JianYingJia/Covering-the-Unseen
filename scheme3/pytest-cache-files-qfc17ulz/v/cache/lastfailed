@@ -1,0 +1,5 @@
+{
+  "tests/test_subquery_generator.py::TestParseSubqueries::test_basic_newline_split": true,
+  "tests/test_subquery_generator.py::TestParseSubqueries::test_strips_numbered_prefix_paren": true,
+  "tests/test_subquery_generator.py::TestParseSubqueries::test_blank_lines_skipped": true
+}

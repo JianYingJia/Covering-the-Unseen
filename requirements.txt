@@ -1,0 +1,26 @@
+datasets
+base58
+nltk
+numpy>=1.24.0
+langid
+openai
+peft
+PyYAML
+rank_bm25
+rouge
+spacy
+tiktoken
+torch
+tqdm
+transformers>=4.40.0
+bm25s[core]==0.2.0
+fschat
+streamlit
+chonkie>=0.4.0
+gradio>=5.0.0
+rouge-chinese
+jieba
+# ── GeoUtility v3 新增依赖 ───────────────────────────────────
+scipy>=1.10.0          # 距离计算（cdist）
+scikit-learn>=1.3.0    # NearestNeighbors（检索近似子查询 fallback）
+pot>=0.9.0             # Python Optimal Transport — Sinkhorn 算法（pip install pot）

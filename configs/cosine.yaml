@@ -1,0 +1,19 @@
+# ============================================================
+# 余弦相似度基线配置
+# ============================================================
+
+refiner_name: ~
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5
+trunc_idx: ~
+save_retrieval_cache: False
+
+# cosine baseline: 直接用检索器返回的 Top-K 结果（不做二次选择）
+# 通过 SequentialPipeline 的无 refiner 分支实现
+
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

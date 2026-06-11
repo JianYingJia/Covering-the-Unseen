@@ -1,0 +1,21 @@
+# ============================================================
+# KV Cache 注意力权重基线配置
+# ============================================================
+
+refiner_name: ~
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5
+trunc_idx: ~
+save_retrieval_cache: False
+
+# KV Cache 注意力聚合方式：mean | last | max
+kv_cache_aggregation: "mean"
+# 生成 token 数量（用于提取注意力权重）
+kv_cache_n_generate_tokens: 20
+
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

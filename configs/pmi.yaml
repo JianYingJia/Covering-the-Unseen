@@ -1,0 +1,19 @@
+# ============================================================
+# PMI 基线配置（仅用于验证实验，不用于主对比）
+# ============================================================
+
+refiner_name: ~
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5
+trunc_idx: ~
+save_retrieval_cache: False
+
+# PMI 打分模式：approx（基于词频近似，无需访问 LLM logprobs）
+pmi_use_approx: true
+
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

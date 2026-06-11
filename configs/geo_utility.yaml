@@ -1,0 +1,59 @@
+# ============================================================
+# GeoUtility Pipeline 配置 — v3
+# 在 my_config.yaml 基础上，覆盖以下字段即可使用几何效用方法
+# ============================================================
+
+# ── Refiner 配置（复用字段） ──────────────────────────────────
+refiner_name: ~              # GeoUtility 不使用 CSM refiner
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5              # 最终选择的 chunk 数量（预算 k）
+trunc_idx: ~
+save_retrieval_cache: False
+
+# ── 候选集规模 ─────────────────────────────────────────────
+# 方案 A：retrieval_topk = 200（运行时用 --retrieval_topk 200 覆盖）
+# 方案 B-10：retrieval_topk = 10
+# 方案 B-200：retrieval_topk = 200
+retrieval_topk: 200
+
+# ── GeoUtility v3 核心配置 ────────────────────────────────────
+# 方案选择：A=完整几何方法（Sinkhorn OT），B=简化几何方法
+geo_utility_plan: "A"
+
+# 子查询生成模式：
+#   twostage_llm   — 两阶段 LLM 生成（推荐，效果最好）
+#   retrieval      — 检索近似（无需 LLM，轻量 fallback）
+#   single_point   — query 视为单点（退化对照组）
+geo_utility_ot_mode: "twostage_llm"
+
+# Stage 1：LLM 生成候选数（方案 A: 20，方案 B: 6）
+geo_utility_n_generate: 20
+
+# Stage 2：保留子查询数（方案 A: 10，方案 B: 3）
+geo_utility_n_keep: 10
+
+# 退化检验阈值（任意两子查询余弦相似度 > τ 时记录警告）
+geo_utility_dedup_threshold: 0.95
+
+# Sinkhorn 正则化系数（方案 A 使用；敏感性分析：0.001, 0.01, 0.1）
+geo_utility_ot_reg: 0.01
+
+# Sinkhorn 最大迭代次数
+geo_utility_ot_iter: 100
+
+# 边际效用阈值（低于此值时停止贪心选择；0.0 表示只用 refiner_topk 控制）
+geo_utility_selection_threshold: 0.0
+
+# 子查询 embedding 缓存目录
+geo_utility_subquery_cache_dir: "cache/subqueries/"
+
+# 子查询文本缓存目录（Stage 1 LLM 输出缓存）
+geo_utility_subquery_text_cache_dir: "cache/subquery_texts/"
+
+# ── 评估指标 ─────────────────────────────────────────────────
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

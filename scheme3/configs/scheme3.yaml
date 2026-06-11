@@ -1,0 +1,41 @@
+retriever:
+  model: "Qwen/Qwen3-Embedding-8B"
+  topk: 200
+  index_path: "data/faiss_index"
+  batch_size: 32
+
+subquery:
+  model: "Qwen/Qwen3-4B"
+  n_generate: 20
+  n_keep: 10
+  temperature: 0.7
+  max_new_tokens: 64
+  dedup_threshold: 0.95
+
+subquery_validator:
+  topk_validate: 20
+  drop_threshold: 0.05
+  quality_alpha: 1.0
+  quality_beta: 1.0
+
+demand_distribution:
+  prior_weight: 1.0
+  likelihood_weight: 1.0
+  normalize_method: "softmax"
+
+selector:
+  budget: 5
+  cold_start: 1
+  sinkhorn_reg: 0.01
+  sinkhorn_max_iter: 100
+  normalize_mu: true
+
+generator:
+  model: "Qwen/Qwen3-4B"
+  max_new_tokens: 50
+  temperature: 0.0
+
+evaluation:
+  metrics: ["em", "f1"]
+  datasets: ["nq", "triviaqa", "hotpotqa", "2wikimhqa"]
+  n_bootstrap: 1000

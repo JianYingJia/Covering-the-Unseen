@@ -1,0 +1,13 @@
+# ── 本地路径配置（由 download_resources.py 自动生成）────────────
+# 请勿手动编辑 model2path 的路径格式
+
+root_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM"
+
+model2path:
+  e5: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\ckpt\e5-base-v2"
+  qwen2.5-7B-instruct: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\ckpt\Qwen2.5-7B-Instruct"
+
+data_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\data\csm\base"
+save_dir: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\outputs"
+corpus_path: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\index\wiki_index\wiki18_100w.jsonl"
+index_path: "D:\pythonCode\LLM\experiencePaper\RAG-CSM\index\wiki_index\e5_flat_inner.index"

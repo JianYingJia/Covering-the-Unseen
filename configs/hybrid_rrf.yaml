@@ -1,0 +1,42 @@
+# ============================================================
+# 方案 D：稀疏-密集混合检索配置（BM25 + Dense RRF）
+# ============================================================
+# 在 my_config.yaml 基础上覆盖以下字段即可使用混合检索方法。
+#
+# 使用示例：
+#   python scripts/run_geo_utility.py \
+#     --dataset nq --method hybrid_rrf \
+#     --retrieval_topk 100 --refiner_topk 5
+# ============================================================
+
+# ── Refiner 配置（复用字段）──────────────────────────────────
+refiner_name: ~
+refiner_train: False
+refiner_labeling: False
+refiner_selector: ~
+use_selector: False
+refiner_topk: 5              # 最终选择的 chunk 数量
+trunc_idx: ~
+save_retrieval_cache: False
+
+# ── RRF 核心配置 ──────────────────────────────────────────────
+# 倒数排名融合平滑常数（标准值 60，防止顶部排名支配）
+hybrid_rrf_k: 60
+
+# ── BM25 参数 ─────────────────────────────────────────────────
+# k1：词频饱和度参数（通常取 1.2~2.0，默认 1.5）
+hybrid_bm25_k1: 1.5
+
+# b：文档长度归一化参数（0=不归一化，1=完全归一化，默认 0.75）
+hybrid_bm25_b: 0.75
+
+# ── 检索候选数 ────────────────────────────────────────────────
+# Dense 检索候选数，RRF 在此候选集上融合 BM25 排名
+# 推荐 50~100（候选越多 BM25 词汇补充效果越明显）
+# 注意：此字段由命令行 --retrieval_topk 覆盖
+retrieval_topk: 100
+
+# ── 评估指标 ─────────────────────────────────────────────────
+metrics: ["em", "f1", "precision", "recall"]
+save_metric_score: true
+save_intermediate_data: true

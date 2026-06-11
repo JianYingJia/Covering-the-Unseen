@@ -1,0 +1,25 @@
+# 模型权重
+ckpt/
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# 检索索引(通常很大)
+index/
+
+# 数据集
+data/
+
+# Python
+__pycache__/
+*.pyc
+.env
+.venv/
+venv/
+
+# 输出 / 日志
+*.log
+outputs/
+results/
+wandb/
